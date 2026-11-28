@@ -1,0 +1,650 @@
+F<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LexiVault" />
+  <title>LexiVault — Academic & Personal Knowledge Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- AUTHENTICATION GATE (CUSTOM ID/PASSWORD + CLOUD SYNC READY + AUTO-EXPIRY) -->
+  <!-- ======================================================================= -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="icon.svg" alt="LexiVault Logo" class="auth-logo" />
+        <div>
+          <h1>LexiVault</h1>
+          <p>Academic & Economics Research Studio</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button type="button" id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+        <div class="input-group">
+          <label>User ID / Username</label>
+          <input type="text" id="login-username" required placeholder="Enter your username" autocomplete="username" />
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" id="login-password" required placeholder="Enter your password" autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="auth-error hidden"></div>
+        <button type="submit" class="btn-primary w-full">Sign In to Workspace</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+        <div class="input-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-fullname" required placeholder="Your Name" />
+        </div>
+        <div class="input-group">
+          <label>Choose User ID / Username</label>
+          <input type="text" id="reg-username" required placeholder="username" />
+        </div>
+        <div class="input-group">
+          <label>Create Password</label>
+          <input type="password" id="reg-password" required placeholder="Minimum 4 characters" />
+        </div>
+        <div id="register-error" class="auth-error hidden"></div>
+        <button type="submit" class="btn-primary w-full">Create Account & Enter</button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN WORKSPACE SHELL                                                    -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="mobile-backdrop" class="mobile-backdrop" onclick="closeMobileDrawers()"></div>
+
+    <!-- LEFT SIDEBAR: WINDOWS-STYLE FOLDERS & COLLAPSIBLE VIEWS -->
+    <aside id="left-sidebar" class="left-sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="icon.svg" alt="LexiVault" class="brand-logo-sm" />
+          <div class="brand-text">
+            <h1>LexiVault</h1>
+            <span id="user-display-badge" class="user-badge">User</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="openThemeModal()" title="Themes & Settings">
+            <i data-lucide="palette"></i>
+          </button>
+          <button class="icon-btn mobile-only" onclick="closeMobileDrawers()" title="Close Sidebar">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn-primary w-full" onclick="createNewNote()">
+          <i data-lucide="plus"></i> New Note
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Collapsible Quick Views ("All Notes" section can be collapsed/expanded) -->
+        <div class="nav-section">
+          <button class="section-collapse-header" onclick="toggleSidebarSection('quick-views-body', this)">
+            <span>QUICK VIEWS</span>
+            <i data-lucide="chevron-down" class="chevron-icon"></i>
+          </button>
+          <div id="quick-views-body" class="collapsible-body">
+            <button class="nav-item active" data-view="all" onclick="selectSmartView('all', this)">
+              <i data-lucide="layers"></i>
+              <span>All Notes</span>
+              <span class="count-pill" id="count-all">0</span>
+            </button>
+            <button class="nav-item" data-view="pinned" onclick="selectSmartView('pinned', this)">
+              <i data-lucide="pin"></i>
+              <span>Pinned</span>
+              <span class="count-pill" id="count-pinned">0</span>
+            </button>
+            <button class="nav-item" data-view="recent" onclick="selectSmartView('recent', this)">
+              <i data-lucide="clock"></i>
+              <span>Recent</span>
+              <span class="count-pill" id="count-recent">0</span>
+            </button>
+            <button class="nav-item" data-view="trash" onclick="selectSmartView('trash', this)">
+              <i data-lucide="trash-2"></i>
+              <span>Trash</span>
+              <span class="count-pill" id="count-trash">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Windows-Explorer Inspired Hierarchical Folders -->
+        <div class="nav-section">
+          <div class="section-header-row">
+            <button class="section-collapse-header" onclick="toggleSidebarSection('folder-tree', this)">
+              <span>FOLDERS</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </button>
+            <button class="icon-btn-sm" onclick="openFolderModal()" title="New Root Folder">
+              <i data-lucide="folder-plus"></i>
+            </button>
+          </div>
+          <div id="folder-tree" class="folder-tree win-explorer-tree"></div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer: Backup & Logout -->
+      <div class="sidebar-footer">
+        <div class="footer-tools">
+          <button class="icon-btn" onclick="exportUserBackup()" title="Download Account Backup (.json)">
+            <i data-lucide="download"></i>
+          </button>
+          <label class="icon-btn" title="Restore Account Backup (.json)" style="cursor:pointer;">
+            <i data-lucide="upload"></i>
+            <input type="file" accept=".json" onchange="importUserBackup(event)" hidden />
+          </label>
+          <button class="btn-logout" onclick="logoutUser()" title="Sign Out">
+            <i data-lucide="log-out"></i> Logout
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MIDDLE PANE: COLLAPSIBLE NOTE LIST -->
+    <section id="note-list-pane" class="note-list-pane">
+      <div class="list-header">
+        <div class="list-title-row">
+          <button class="icon-btn mobile-only" onclick="toggleLeftSidebar()" title="Open Sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <h2 id="current-view-title">All Notes</h2>
+          <div class="list-header-btns">
+            <button class="icon-btn desktop-only" onclick="toggleNoteListPane()" title="Collapse Notes List">
+              <i data-lucide="panel-left-close"></i>
+            </button>
+            <button class="icon-btn mobile-only" onclick="createNewNote()" title="New Note">
+              <i data-lucide="square-pen"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="search-sort-bar">
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" id="search-input" placeholder="Search notes..." oninput="renderNoteList()" />
+          </div>
+          <select id="sort-select" class="sort-select" onchange="renderNoteList()">
+            <option value="updated-desc">Recently Edited</option>
+            <option value="created-desc">Newest Created</option>
+            <option value="title-asc">Title (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="notes-container" class="notes-container"></div>
+    </section>
+
+    <!-- RIGHT MAIN PANE: STUDIO EDITOR -->
+    <main id="editor-pane" class="editor-pane">
+      <!-- Top Action Bar (Clean, No "Saved locally", No duplicate right folder icon) -->
+      <header class="editor-topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" onclick="backToNoteList()" title="Back to Notes">
+            <i data-lucide="arrow-left"></i>
+          </button>
+          <button id="expand-list-btn" class="icon-btn hidden" onclick="toggleNoteListPane()" title="Show Notes List">
+            <i data-lucide="panel-left-open"></i>
+          </button>
+
+          <!-- Edit / Read Mode & Manual Save Button -->
+          <button id="btn-toggle-edit-mode" class="pill-btn active" onclick="toggleEditReadMode()" title="Switch between Edit Mode and Clean Reading Mode">
+            <i data-lucide="edit-3"></i> <span>Editing</span>
+          </button>
+          <button id="btn-manual-save" class="pill-btn save-btn" onclick="manualSaveNote()" title="Save Note Now (Ctrl+S)">
+            <i data-lucide="save"></i> <span>Save</span>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Collapse/Expand Formatting Ribbon -->
+          <button id="btn-toggle-toolbar" class="icon-btn" onclick="toggleToolbarCollapse()" title="Expand / Collapse Formatting Toolbar">
+            <i data-lucide="chevrons-up" id="toolbar-chevron"></i>
+          </button>
+          <button class="icon-btn" id="btn-pin-note" onclick="togglePinCurrentNote()" title="Pin Note">
+            <i data-lucide="pin"></i>
+          </button>
+          <button class="icon-btn" onclick="toggleFocusMode()" title="Focus Mode (Expand Canvas)">
+            <i data-lucide="maximize-2"></i>
+          </button>
+          <button class="icon-btn" onclick="toggleInspector()" title="Document Outline">
+            <i data-lucide="list-tree"></i>
+          </button>
+          <button class="icon-btn" onclick="exportPDF()" title="Export / Download PDF">
+            <i data-lucide="file-down"></i>
+          </button>
+          <button class="icon-btn danger" onclick="requestDeleteNote()" title="Delete Note">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- =================================================================== -->
+      <!-- EXPANDABLE / COLLAPSIBLE ADVANCED FORMATTING RIBBON                 -->
+      <!-- =================================================================== -->
+      <div id="formatting-toolbar" class="formatting-toolbar">
+        <!-- Undo / Redo -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('undo')" title="Undo (Ctrl+Z)">
+            <i data-lucide="undo-2"></i>
+          </button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('redo')" title="Redo (Ctrl+Y)">
+            <i data-lucide="redo-2"></i>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Block Style & Font -->
+        <div class="tool-group">
+          <select id="block-format" class="tool-select" onchange="applyBlockFormat(this.value)" title="Paragraph / Heading (Pressing Enter returns to Body Text)">
+            <option value="P">Body Text</option>
+            <option value="H1">Heading 1</option>
+            <option value="H2">Heading 2</option>
+            <option value="H3">Heading 3</option>
+            <option value="BLOCKQUOTE">Quote</option>
+            <option value="PRE">Code Block</option>
+          </select>
+
+          <select id="font-family" class="tool-select" onchange="applySelectionFontFamily(this.value)" title="Font Family (Selected Text Only)">
+            <option value="Inter, sans-serif">Inter</option>
+            <option value="Merriweather, serif">Merriweather</option>
+            <option value="'Playfair Display', serif">Playfair</option>
+            <option value="'JetBrains Mono', monospace">Mono</option>
+          </select>
+
+          <!-- Selection-Scoped Font Size (Never changes whole page accidentally) -->
+          <div class="font-size-control" title="Font Size for Selected Text Only (px)">
+            <button type="button" onmousedown="preserveSelection(event)" onclick="stepSelectionFontSize(-2)">−</button>
+            <input type="number" id="font-size-input" value="16" min="8" max="96" onchange="applySelectionFontSize(this.value)" />
+            <button type="button" onmousedown="preserveSelection(event)" onclick="stepSelectionFontSize(2)">+</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Basic Text Formatting + Quill-style Hyperlink -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('bold')" title="Bold (Ctrl+B)"><i data-lucide="bold"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('italic')" title="Italic (Ctrl+I)"><i data-lucide="italic"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('underline')" title="Underline (Ctrl+U)"><i data-lucide="underline"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('strikeThrough')" title="Strikethrough"><i data-lucide="strikethrough"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="openInlineLinkPopover()" title="Insert Link on Selected Text"><i data-lucide="link"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="clearSelectionFormatting()" title="Clear Formatting"><i data-lucide="remove-formatting"></i></button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Microsoft Word Style Font Color & Text Highlight Palette -->
+        <div class="tool-group">
+          <div class="word-color-control" title="Font Color (MS Word Style)">
+            <button type="button" class="word-color-main" onmousedown="preserveSelection(event)" onclick="applyWordTextColor(currentWordTextColor)">
+              <span class="word-a">A</span>
+              <span id="word-text-color-bar" class="word-bar" style="background:#ef4444;"></span>
+            </button>
+            <button type="button" class="word-color-drop" onmousedown="preserveSelection(event)" onclick="toggleColorPalette('text-color-popover')">▾</button>
+            <div id="text-color-popover" class="word-palette-popover hidden">
+              <div class="palette-title">Theme & Standard Colors</div>
+              <div class="palette-grid" id="text-palette-grid"></div>
+              <label class="custom-color-row">
+                <span>More Colors...</span>
+                <input type="color" value="#ef4444" oninput="applyWordTextColor(this.value)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="word-color-control" title="Text Highlight Color">
+            <button type="button" class="word-color-main" onmousedown="preserveSelection(event)" onclick="applyWordHighlightColor(currentWordHighlightColor)">
+              <i data-lucide="highlighter" style="width:14px;height:14px;"></i>
+              <span id="word-hl-color-bar" class="word-bar" style="background:#facc15;"></span>
+            </button>
+            <button type="button" class="word-color-drop" onmousedown="preserveSelection(event)" onclick="toggleColorPalette('hl-color-popover')">▾</button>
+            <div id="hl-color-popover" class="word-palette-popover hidden">
+              <div class="palette-title">Highlight Colors</div>
+              <div class="palette-grid" id="hl-palette-grid"></div>
+              <button type="button" class="no-color-btn" onmousedown="preserveSelection(event)" onclick="applyWordHighlightColor('transparent')">No Color</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Alignment + Line Start/End Margin & Indent Controls -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyLeft')" title="Align Left"><i data-lucide="align-left"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyCenter')" title="Align Center"><i data-lucide="align-center"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyRight')" title="Align Right"><i data-lucide="align-right"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('justifyFull')" title="Justify"><i data-lucide="align-justify"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="adjustLineMargin('left', -24)" title="Move Line Start Left (Decrease Left Indent)"><i data-lucide="outdent"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="adjustLineMargin('left', 24)" title="Move Line Start Right (Increase Left Indent)"><i data-lucide="indent"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="adjustLineMargin('right', 24)" title="Pull Line End Inward (Right Margin)"><i data-lucide="arrow-left-to-line"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="adjustLineMargin('right', -24)" title="Expand Line End Outward"><i data-lucide="arrow-right-to-line"></i></button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Lists & Math (Superscript Power, Subscript, Fraction) -->
+        <div class="tool-group">
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('insertUnorderedList')" title="Bullet List"><i data-lucide="list"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('insertOrderedList')" title="Numbered List"><i data-lucide="list-ordered"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('superscript')" title="Power / Superscript (x²)"><i data-lucide="superscript"></i></button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="execEditorCmd('subscript')" title="Subscript (x₁)"><i data-lucide="subscript"></i></button>
+          <button class="tool-btn math-frac-btn" onmousedown="preserveSelection(event)" onclick="insertFractionBlock()" title="Insert Math Fraction (a/b)">
+            <span>ᵃ⁄ᵦ</span>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Advanced Visual Blocks: Image, Economics Graph Studio, Split Side-by-Side, Tree Diagram -->
+        <div class="tool-group">
+          <label class="tool-btn" title="Insert Image from Device" style="cursor:pointer;">
+            <i data-lucide="image-plus"></i>
+            <input type="file" accept="image/*" onchange="insertImageFromFile(event)" hidden />
+          </label>
+          <button class="tool-btn accent-tool" onmousedown="preserveSelection(event)" onclick="openGraphModal()" title="Economics & Math Graph Builder">
+            <i data-lucide="line-chart"></i>
+          </button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="insertSplitComparison()" title="Side-by-Side Left/Right Split Comparison">
+            <i data-lucide="columns-2"></i>
+          </button>
+          <button class="tool-btn" onmousedown="preserveSelection(event)" onclick="openTreeModal()" title="Insert Hierarchical Tree Diagram">
+            <i data-lucide="git-fork"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quill-Style Floating Link Input Popover -->
+      <div id="inline-link-popover" class="inline-link-popover hidden">
+        <span>Enter link:</span>
+        <input type="url" id="inline-link-input" placeholder="https://..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineLink();}" />
+        <button type="button" onclick="saveInlineLink()">Save</button>
+        <button type="button" class="close-x" onclick="closeInlineLinkPopover()">✕</button>
+      </div>
+
+      <!-- Floating Link Hover Tooltip (Click to Open / Edit / Remove) -->
+      <div id="link-preview-tooltip" class="link-preview-tooltip hidden">
+        <a id="link-preview-anchor" href="#" target="_blank" rel="noopener noreferrer">Open Link</a>
+        <button type="button" onclick="editHoveredLink()">Edit</button>
+        <button type="button" onclick="unlinkHoveredLink()">Remove</button>
+      </div>
+
+      <!-- Empty Editor State -->
+      <div id="empty-editor-state" class="empty-editor-state hidden">
+        <i data-lucide="book-open" class="empty-icon"></i>
+        <h3>Select or Create a Note</h3>
+        <p>Organize your subjects in folders and build rich notes with graphs, diagrams, and equations.</p>
+        <button class="btn-primary" onclick="createNewNote()"><i data-lucide="plus"></i> New Note</button>
+      </div>
+
+      <!-- Document Scroll Canvas -->
+      <div id="document-scroll-area" class="document-scroll-area">
+        <div class="document-paper" id="document-paper">
+          <div class="note-top-meta">
+            <select id="note-folder-select" class="inline-folder-select" onchange="assignNoteFolder(this.value)" title="Move note to folder"></select>
+            <span id="note-updated-label"></span>
+          </div>
+
+          <input type="text" id="note-title-input" class="note-title-input" placeholder="Note Title..." oninput="markUnsaved()" />
+
+          <div id="note-content-editor" class="note-content-editor" contenteditable="true" data-placeholder="Start writing your notes here... Select any text to format size, color, link, or alignment."></div>
+        </div>
+      </div>
+
+      <!-- Bottom Status Bar (Word & Character Count on Bottom Right Only) -->
+      <footer class="editor-statusbar">
+        <div class="status-right-only">
+          <span id="stat-words">0 words</span>
+          <span>•</span>
+          <span id="stat-chars">0 chars</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT INSPECTOR: DOCUMENT OUTLINE -->
+    <aside id="inspector-drawer" class="inspector-drawer hidden">
+      <div class="inspector-header">
+        <h4>Document Outline</h4>
+        <button class="icon-btn-sm" onclick="toggleInspector()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="inspector-body">
+        <p class="inspector-hint">Click any heading to jump to that section.</p>
+        <div id="outline-list" class="outline-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: ECONOMICS & TEXTBOOK GRAPH BUILDER POPUP                       -->
+  <!-- ======================================================================= -->
+  <div id="graph-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3><i data-lucide="line-chart" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i> Economics & Textbook Graph Studio</h3>
+        <button class="icon-btn-sm" onclick="closeGraphModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="graph-studio-layout">
+        <!-- Left Controls -->
+        <div class="graph-controls-col">
+          <label class="field-label">1. Graph Creation Mode</label>
+          <select id="graph-mode-select" class="modal-input" onchange="switchGraphMode()">
+            <option value="preset">Economics Curves (Supply/Demand, IS-LM, Phillips, PPC, Cost)</option>
+            <option value="equation">Mathematical Equation (e.g., y = 100 - 2*x, x^2)</option>
+            <option value="points">Custom Data Points (X, Y Coordinates)</option>
+            <option value="freehand">Freehand Curve Sketch (Click points on canvas)</option>
+          </select>
+
+          <!-- Preset Selector -->
+          <div id="graph-preset-box">
+            <label class="field-label">Select Economics Diagram</label>
+            <select id="graph-preset-type" class="modal-input" onchange="loadGraphPreset()">
+              <option value="supply-demand">Demand & Supply Equilibrium (P vs Q)</option>
+              <option value="demand-shift">Demand Curve Shift (D1 → D2)</option>
+              <option value="ppc">Production Possibility Curve (PPC / PPF)</option>
+              <option value="islm">IS-LM Macroeconomic Equilibrium (r vs Y)</option>
+              <option value="cost-curves">MC, ATC & AVC Cost Curves</option>
+              <option value="phillips">Phillips Curve (Inflation vs Unemployment)</option>
+              <option value="lorenz">Lorenz Curve & Gini Inequality</option>
+            </select>
+          </div>
+
+          <!-- Equation Input -->
+          <div id="graph-equation-box" class="hidden">
+            <label class="field-label">Equations (One per line, use x)</label>
+            <textarea id="graph-equations-input" class="modal-input" rows="3" placeholder="100 - 2*x&#10;10 + 1.5*x" oninput="renderGraphPreview()"></textarea>
+            <div class="row-2">
+              <div>
+                <label class="field-label">X Min</label>
+                <input type="number" id="eq-xmin" class="modal-input" value="0" oninput="renderGraphPreview()" />
+              </div>
+              <div>
+                <label class="field-label">X Max</label>
+                <input type="number" id="eq-xmax" class="modal-input" value="50" oninput="renderGraphPreview()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Points Input -->
+          <div id="graph-points-box" class="hidden">
+            <label class="field-label">Data Series (Label | x1,y1; x2,y2; x3,y3)</label>
+            <textarea id="graph-points-input" class="modal-input" rows="3" oninput="renderGraphPreview()">Demand | 10,90; 30,60; 50,30; 70,10&#10;Supply | 10,15; 30,40; 50,65; 70,85</textarea>
+          </div>
+
+          <!-- Freehand Helper -->
+          <div id="graph-freehand-box" class="hidden">
+            <p class="hint-text">Click anywhere inside the white graph box on the right to plot smooth curve points. Click "New Curve" to start another line.</p>
+            <div class="row-2">
+              <button type="button" class="btn-outline" onclick="startNewFreehandSeries()">+ New Curve</button>
+              <button type="button" class="btn-outline" onclick="clearFreehandPoints()">Clear Canvas</button>
+            </div>
+          </div>
+
+          <label class="field-label">2. Axes & Title Labels</label>
+          <input type="text" id="graph-title-input" class="modal-input" value="Market Equilibrium" placeholder="Figure Title" oninput="renderGraphPreview()" />
+          <div class="row-2">
+            <input type="text" id="graph-yaxis-input" class="modal-input" value="Price (P)" placeholder="Y-Axis Label" oninput="renderGraphPreview()" />
+            <input type="text" id="graph-xaxis-input" class="modal-input" value="Quantity (Q)" placeholder="X-Axis Label" oninput="renderGraphPreview()" />
+          </div>
+
+          <div class="checkbox-row">
+            <label><input type="checkbox" id="graph-show-grid" checked onchange="renderGraphPreview()" /> Show Textbook Grid</label>
+            <label><input type="checkbox" id="graph-show-eq" checked onchange="renderGraphPreview()" /> Dotted Equilibrium Lines</label>
+          </div>
+        </div>
+
+        <!-- Right Live SVG Canvas Preview -->
+        <div class="graph-preview-col">
+          <div class="graph-paper-frame">
+            <svg id="graph-svg-canvas" viewBox="0 0 560 380" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="modal-footer-inline">
+            <button type="button" class="btn-outline" onclick="closeGraphModal()">Cancel</button>
+            <button type="button" class="btn-primary" onclick="insertGraphIntoNote()">Insert Graph into Note</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: TREE DIAGRAM BUILDER                                           -->
+  <!-- ======================================================================= -->
+  <div id="tree-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3><i data-lucide="git-fork" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i> Concept Tree Diagram Builder</h3>
+        <button class="icon-btn-sm" onclick="closeTreeModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text">Indent with spaces (2 spaces per level) to create branches automatically:</p>
+        <textarea id="tree-text-input" class="modal-input mono-textarea" rows="7" oninput="renderTreePreview()">Market Structure
+  Perfect Competition
+    Many Buyers & Sellers
+    Homogeneous Product
+  Imperfect Competition
+    Monopoly (Single Seller)
+    Oligopoly (Few Firms)</textarea>
+        <div id="tree-preview-box" class="tree-preview-box"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeTreeModal()">Cancel</button>
+        <button class="btn-primary" onclick="insertTreeIntoNote()">Insert Tree Diagram</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: CREATE / EDIT FOLDER                                           -->
+  <!-- ======================================================================= -->
+  <div id="folder-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="folder-modal-title">New Folder</h3>
+        <button class="icon-btn-sm" onclick="closeFolderModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Folder Name</label>
+        <input type="text" id="folder-name-input" class="modal-input" placeholder="e.g. Macroeconomics, Semester 3..." />
+
+        <label class="field-label">Parent Folder</label>
+        <select id="folder-parent-select" class="modal-input"></select>
+
+        <label class="field-label">Folder Icon Accent</label>
+        <div class="color-swatch-row" id="folder-color-swatches">
+          <button type="button" class="swatch active" data-color="#eab308" style="background:#eab308"></button>
+          <button type="button" class="swatch" data-color="#3b82f6" style="background:#3b82f6"></button>
+          <button type="button" class="swatch" data-color="#10b981" style="background:#10b981"></button>
+          <button type="button" class="swatch" data-color="#ef4444" style="background:#ef4444"></button>
+          <button type="button" class="swatch" data-color="#a855f7" style="background:#a855f7"></button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeFolderModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveFolderModal()">Save Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: CUSTOM DELETE CONFIRMATION                                     -->
+  <!-- ======================================================================= -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">Confirm Action</h3>
+        <button class="icon-btn-sm" onclick="closeConfirmModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-msg" style="font-size:0.9rem;line-height:1.5;color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeConfirmModal()">Cancel</button>
+        <button id="confirm-modal-yes" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: STUDIO THEMES                                                  -->
+  <!-- ======================================================================= -->
+  <div id="theme-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Workspace Themes</h3>
+        <button class="icon-btn-sm" onclick="closeThemeModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="theme-grid">
+          <button class="theme-option" onclick="setStudioTheme('obsidian')">
+            <span class="theme-preview" style="background:#0f172a; border-color:#6366f1;"></span>
+            Midnight Obsidian
+          </button>
+          <button class="theme-option" onclick="setStudioTheme('light')">
+            <span class="theme-preview" style="background:#ffffff; border-color:#4f46e5;"></span>
+            Paper Light
+          </button>
+          <button class="theme-option" onclick="setStudioTheme('sepia')">
+            <span class="theme-preview" style="background:#fbf5e6; border-color:#b45309;"></span>
+            Sepia Academic
+          </button>
+          <button class="theme-option" onclick="setStudioTheme('nord')">
+            <span class="theme-preview" style="background:#2e3440; border-color:#88c0d0;"></span>
+            Nord Slate
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" onclick="closeThemeModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

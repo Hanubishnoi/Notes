@@ -1,0 +1,19 @@
+{
+  "name": "LexiVault — Academic & Economics Studio",
+  "short_name": "LexiVault",
+  "description": "Installable Academic & Economics Rich-Text Notepad with Graph Studio & Tree Diagrams",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
