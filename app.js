@@ -1,5 +1,5 @@
 // ============================================================================
-// LexiVault — Academic & Personal Studio (Custom Auth, Graphs, Trees & Rich Editor)
+// LexiVault — Academic & Economics Studio (Custom Auth, Graphs, Trees & Rich Editor)
 // ============================================================================
 
 const AUTH_STORAGE_KEY = 'lexivault_accounts_db_v1';
@@ -109,7 +109,7 @@ async function handleRegister(e) {
     username,
     password,
     folders: [
-      { id: 'fld_default', name: 'Default Notes', parentId: null, color: '#eab308' }
+      { id: 'fld_default', name: 'Economics Notes', parentId: null, color: '#eab308' }
     ],
     notes: [
       {
